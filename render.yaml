@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: pit-wall-2027
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
