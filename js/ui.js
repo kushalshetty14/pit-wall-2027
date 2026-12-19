@@ -168,14 +168,13 @@ function pwRenderStrat(label,tr,laps,id,ev){
  var W=600,H=152,pL=58,pR=14,pT=20,pB=34;
  function x(L){return pL+((L-1)/Math.max(1,laps-1))*(W-pL-pR);}
  function y(v){return pT+(1-v/100)*(H-pT-pB);}
- var midY=(pT+(H-pB))/2;
- var midX=(pL+(W-pR))/2;
+ var midY=(pT+(H-pB))/2,midX=(pL+(W-pR))/2;
  var axes='<line x1="'+pL+'" y1="'+pT+'" x2="'+pL+'" y2="'+y(0)+'" stroke="currentColor" stroke-opacity=".2"/>';
  axes+='<line x1="'+pL+'" y1="'+y(0)+'" x2="'+(W-pR)+'" y2="'+y(0)+'" stroke="currentColor" stroke-opacity=".2"/>';
  axes+='<text x="'+(pL-6)+'" y="'+(pT+4)+'" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">100%</text>';
- axes+='<text x="'+(pL-6)+'" y="'+(H-pB+3)+'" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">0%</text>';
  axes+='<line x1="'+pL+'" y1="'+y(30).toFixed(1)+'" x2="'+(W-pR)+'" y2="'+y(30).toFixed(1)+'" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="2,3"/>';
  axes+='<text x="'+(pL-6)+'" y="'+(y(30)+3).toFixed(1)+'" text-anchor="end" font-size="8.5" fill="currentColor" opacity=".55">30%</text>';
+ axes+='<text x="'+(pL-6)+'" y="'+(H-pB+3)+'" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">0%</text>';
  axes+='<text x="14" y="'+midY.toFixed(1)+'" text-anchor="middle" font-size="9.5" fill="currentColor" opacity=".7" transform="rotate(-90 14 '+midY.toFixed(1)+')">Tyre life (%)</text>';
  axes+='<text x="'+pL+'" y="'+(H-18)+'" font-size="9" fill="currentColor" opacity=".6">L1</text>';
  pLaps.forEach(function(pl){axes+='<text x="'+x(pl).toFixed(1)+'" y="'+(H-18)+'" text-anchor="middle" font-size="9" fill="currentColor" opacity=".7">L'+pl+'</text>';});
@@ -199,24 +198,15 @@ function pwRenderStrat(label,tr,laps,id,ev){
 }
 function stratBox(kind,tr,laps){
  var id=myDrivers(G)[0];if(!id)return'';
- var cands=[];
- var dry=['S','M','H'];
- if(kind==='S'){
-  dry.forEach(function(ty){cands.push([{ty:ty}]);});
- }
+ var cands=[],dry=['S','M','H'];
+ if(kind==='S')dry.forEach(function(ty){cands.push([{ty:ty}]);});
  var pairs=[['S','M'],['M','S'],['S','H'],['H','S'],['M','H'],['H','M']];
  var minP=Math.max(2,Math.floor(laps*.22)),maxP=Math.min(laps-1,Math.ceil(laps*.78));
- for(var p=minP;p<=maxP;p++){
-  pairs.forEach(function(pr){cands.push([{ty:pr[0]},{ty:pr[1],pit:p}]);});
- }
+ for(var p=minP;p<=maxP;p++)pairs.forEach(function(pr){cands.push([{ty:pr[0]},{ty:pr[1],pit:p}]);});
  if(kind==='R'&&laps>=24){
   var triples=[];
-  dry.forEach(function(a){dry.forEach(function(b){dry.forEach(function(c){
-   if(a!==b||b!==c)triples.push([a,b,c]);
-  });});});
-  var step=laps>45?2:1;
-  var p1Min=Math.max(4,Math.floor(laps*.20)),p1Max=Math.floor(laps*.45);
-  var p2Max=Math.min(laps-3,Math.ceil(laps*.82));
+  dry.forEach(function(a){dry.forEach(function(b){dry.forEach(function(c){if(a!==b||b!==c)triples.push([a,b,c]);});});});
+  var step=laps>45?2:1,p1Min=Math.max(4,Math.floor(laps*.20)),p1Max=Math.floor(laps*.45),p2Max=Math.min(laps-3,Math.ceil(laps*.82));
   for(var p1=p1Min;p1<=p1Max;p1+=step){
    for(var p2=p1+Math.max(5,Math.floor(laps*.20));p2<=p2Max;p2+=step){
     triples.forEach(function(t){cands.push([{ty:t[0]},{ty:t[1],pit:p1},{ty:t[2],pit:p2}]);});
@@ -226,28 +216,19 @@ function stratBox(kind,tr,laps){
  var all=cands.map(function(st){return pwEvalStrat(tr,laps,id,st);}).sort(function(a,b){return a.total-b.total;});
  var clean=all.filter(function(e){return e.maxWear<=0.7;});
  if(!clean.length&&kind==='R'&&laps>=32){
-  var threeCands=[];
-  var quads=[['S','M','M','S'],['S','M','H','S'],['M','M','M','S'],['M','H','M','S'],['S','H','H','M'],['M','H','H','S']];
+  var threeCands=[],quads=[['S','M','M','S'],['S','M','H','S'],['M','M','M','S'],['M','H','M','S'],['S','H','H','M'],['M','H','H','S']];
   var q1=Math.round(laps*.25),q2=Math.round(laps*.50),q3=Math.round(laps*.75);
-  [-2,0,2].forEach(function(d1){
-   [-2,0,2].forEach(function(d2){
-    [-2,0,2].forEach(function(d3){
-     var a=q1+d1,b=q2+d2,c=q3+d3;
-     if(a>=4&&b-a>=6&&c-b>=6&&c<=laps-3){
-      quads.forEach(function(q){threeCands.push([{ty:q[0]},{ty:q[1],pit:a},{ty:q[2],pit:b},{ty:q[3],pit:c}]);});
-     }
-    });
-   });
-  });
+  [-2,0,2].forEach(function(d1){[-2,0,2].forEach(function(d2){[-2,0,2].forEach(function(d3){
+   var a=q1+d1,b=q2+d2,c=q3+d3;
+   if(a>=4&&b-a>=6&&c-b>=6&&c<=laps-3)quads.forEach(function(q){threeCands.push([{ty:q[0]},{ty:q[1],pit:a},{ty:q[2],pit:b},{ty:q[3],pit:c}]);});
+  });});});
   var threeEval=threeCands.map(function(st){return pwEvalStrat(tr,laps,id,st);}).sort(function(x,y){return x.total-y.total;});
   clean=threeEval.filter(function(e){return e.maxWear<=0.7;});
   if(!clean.length)all=all.concat(threeEval).sort(function(x,y){return x.total-y.total;});
  }
  var pool=clean.length?clean:all;
  var rec=pool[0];
- var alt=pool.find(function(e){
-  return e!==rec&&(e.stops!==rec.stops||e.stints.map(function(s){return s.ty;}).join('')!==rec.stints.map(function(s){return s.ty;}).join(''));
- })||pool[1]||rec;
+ var alt=pool.find(function(e){return e!==rec&&(e.stops!==rec.stops||e.stints.map(function(s){return s.ty;}).join('')!==rec.stints.map(function(s){return s.ty;}).join(''));})||pool[1]||rec;
  return pwRenderStrat('Recommended strategy',tr,laps,id,rec)+pwRenderStrat('Alternate strategy',tr,laps,id,alt);
 }
 function prepV(kind){
