@@ -88,9 +88,14 @@ function qRun(G,W,id,risk,wet,evo){
  return{t,note};
 }
 // kind 'Q' or 'SQ'. seg 1..3. ids: drivers in segment. returns sorted list
+function wkStock(W,id){
+ W.stock=W.stock||{};
+ if(!W.stock[id])W.stock[id]={S:4,M:3,H:2,I:4,W:3};
+ return W.stock[id];
+}
 function qualiSeg(G,W,kind,seg,ids){
  const wet=kind==='Q'?W.wQ:W.wSQ;const evo=(seg-1)*.25;
- const out=ids.map(id=>{
+ const out=ids.map(id=>{const st=wkStock(W,id);const qTy=(kind==='Q'?W.wQ:W.wSQ)>.25?'I':'S';if(st[qTy]>0)st[qTy]--;
   const mine=G.drivers[id].team===G.me;const risk=mine?(W.risk[id]||'N'):pick(['S','N','N','N','A']);
   const r1=qRun(G,W,id,risk,wet,evo);let r2=r1.crash?{t:Infinity,note:''}:qRun(G,W,id,risk,wet,evo+.1);
   const best=r1.t<=r2.t?r1:r2;
@@ -124,7 +129,7 @@ function newRace(G,W,kind){
  const R={kind,laps,lap:0,tr,ws,wet:wet0,everWet:wet0>.3,sc:0,scT:'',log:[],done:false,me:G.me,rwarn:{},fl:null,setup:W.setupR};
  R.cars=grid.map((id,i)=>{const d=G.drivers[id];const mine=d.team===G.me;
   const ty=mine&&W.start[id]?W.start[id]:aiStartTyre(R,i+1);
-  const c={id,tm:d.team,mine,grid:i+1,pos:i+1,tot:i*.22,ty,age:0,wear:0,used:{[ty]:1},stock:{S:Math.max(0,4-(ty==='S'?1:0)),M:Math.max(0,3-(ty==='M'?1:0)),H:Math.max(0,2-(ty==='H'?1:0)),I:Math.max(0,4-(ty==='I'?1:0)),W:Math.max(0,3-(ty==='W'?1:0))},scrub:false,pits:0,mode:'N',dnf:null,pen:0,last:0,best:Infinity,box:null,auto:mine?!!(W.auto&&W.auto[id]):true,thr:R_(.82,1.02),punct:false,gap:0,warned:{}};
+  const c={id,tm:d.team,mine,grid:i+1,pos:i+1,tot:i*.22,ty,age:0,wear:0,used:{[ty]:1},stock:(()=>{const s=wkStock(W,id);if(s[ty]>0)s[ty]--;return s;})(),scrub:false,pits:0,mode:'N',dnf:null,pen:0,last:0,best:Infinity,box:null,auto:mine?!!(W.auto&&W.auto[id]):true,thr:R_(.82,1.02),punct:false,gap:0,warned:{}};
   if(isWetTy(ty))R.everWet=true;return c;});
  G.race=R;return R;
 }

@@ -259,7 +259,7 @@ function prepV(kind){
  <p>Forecast: ${fc.ch}% rain · ${esc(fc.txt)}. ${wet0?'<b>The track is wet at the start.</b>':''}</p>
  <p class="muted small">Engineer's tyre estimate here: Soft about ${lifeEst(tr,'S')} laps, Medium about ${lifeEst(tr,'M')}, Hard about ${lifeEst(tr,'H')}. Pit lane costs about ${tr.pl}s. ${kind==='R'?'In a dry race you must use two different dry compounds.':'No pit stop is required in the sprint.'}</p>
  ${myDrivers(G).map(id=>`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;padding-top:10px;border-top:1px solid var(--line)"><b style="width:10em">P${grid.indexOf(id)+1} ${DN(id)}</b>
-  <div class="opt">${['S','M','H','I','W'].map(t=>`<button class="${W.start[id]===t?'on':''}" data-a="stty" data-id="${id}" data-k="${t}">${ty(t)} ${TYRES[t].n} <span class="small muted">${({S:4,M:3,H:2,I:4,W:3}[t]-(W.start[id]===t?1:0))}</span></button>`).join('')}</div>
+  <div class="opt">${['S','M','H','I','W'].map(t=>`<button class="${W.start[id]===t?'on':''}" data-a="stty" data-id="${id}" data-k="${t}">${ty(t)} ${TYRES[t].n} <span class="small muted">${Math.max(0,wkStock(W,id)[t]-(W.start[id]===t?1:0))}</span></button>`).join('')}</div>
   <label class="small"><input type="checkbox" data-a="autoset" data-id="${id}" ${W.auto[id]?'checked':''}> Let the engineer run his strategy</label></div>`).join('')}
  ${stratBox(kind,tr,laps)}
  <button class="go" data-a="lights" data-k="${kind}" style="min-width:200px">Lights out</button></div>`;
