@@ -195,7 +195,7 @@ function pwRenderStrat(label,tr,laps,id,ev){
  }).join('');
  var pitTxt=pLaps.length?' (pit '+pLaps.map(function(l){return 'L'+l;}).join(', ')+')':' (no stop)';
  var title=ev.stints.map(function(s){return TYRES[s.ty].n;}).join(' -> ')+pitTxt;
- return '<div style="margin:12px 0"><div style="margin-bottom:4px"><b>'+label+' · Est. '+pwFmtTot(ev.total)+' · '+title+' ('+DN(id)+')</b></div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block">'+axes+lines+'</svg></div>';
+ return '<div style="margin:12px 0"><div style="margin-bottom:4px"><b>'+ \u00b7  '+ \u00b7 +' ('+DN(id)+')</b></div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block">'+axes+lines+'</svg></div>';
 }
 function stratBox(kind,tr,laps){
  var id=myDrivers(G)[0];if(!id)return'';
