@@ -1,4 +1,4 @@
-﻿// Pit Wall 2027 - race weekend simulation, development, market and season flow.
+// Pit Wall 2027 - race weekend simulation, development, market and season flow.
 // No DOM in here, so it also runs under node (see tests/simulate.js).
 
 // ================= helpers =================
