@@ -1,4 +1,4 @@
-// Pit Wall 2027 - all screens and input handling.
+﻿// Pit Wall 2027 - all screens and input handling.
 {
 const KEY='pitwall2027_save_v1';
 let G=null,tmode='real',tab='hq',RS=null,toastT=null,mkFilter='all',mkSel=null;
@@ -6,9 +6,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const M=x=>(x<0?'-':'')+'$'+Math.abs(x).toFixed(1)+'M';
 const D=id=>G.drivers[id];
-const DN=id=>D(id)?esc(D(id).n):'—';
-const SN=id=>D(id)?esc(surname(D(id).n)):'—';
-const code=id=>{const d=D(id);if(!d)return'—';if(d.code)return d.code;return d.id.length===3?d.id:surname(d.n).slice(0,3).toUpperCase();};
+const DN=id=>D(id)?esc(D(id).n):'ΓÇö';
+const SN=id=>D(id)?esc(surname(D(id).n)):'ΓÇö';
+const code=id=>{const d=D(id);if(!d)return'ΓÇö';if(d.code)return d.code;return d.id.length===3?d.id:surname(d.n).slice(0,3).toUpperCase();};
 const TC=t=>G.teams[t]?G.teams[t].col:'#666';
 const ty=t=>`<span class="ty ty-${t}">${t}</span>`;
 const sw=t=>`<span class="sw" style="background:${TC(t)}"></span>`;
@@ -45,11 +45,11 @@ function render(){
 const DIFF=t=>t.exp<=3?'Title favourite':t.exp<=6?'Midfield fighter':t.exp<=8?'Rebuild job':'Hard mode';
 function titleView(){
  const sv=loadSave();const g=newGame('MER');
- return `${sv?`<div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><h3>Continue your career</h3><span class="muted">${esc(sv.teams[sv.me].name)} · ${esc(YL(sv,sv.year))} · round ${Math.min(sv.round+1,NR(sv))}</span></div><button class="go" data-a="continue">Continue</button></div>`:''}
+ return `${sv?`<div class="card" style="margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><h3>Continue your career</h3><span class="muted">${esc(sv.teams[sv.me].name)} ┬╖ ${esc(YL(sv,sv.year))} ┬╖ round ${Math.min(sv.round+1,NR(sv))}</span></div><button class="go" data-a="continue">Continue</button></div>`:''}
  <div class="opt" style="margin-bottom:16px"><button class="${tmode==='real'?'on':''}" data-a="tmode" data-k="real">2027 season</button><button class="${tmode==='leg'?'on':''}" data-a="tmode" data-k="leg">Legends</button></div>
  ${tmode==='leg'?legendsPick():`<h2>Choose your team</h2><p class="muted">Car ratings come from how the 2026 season finished. Driver ratings are game estimates.</p>
  <div class="grid">${carRank(g).map(id=>{const t=g.teams[id];const o=carOvr(g,id);return`<button class="pick" style="--c:${t.col}" data-a="newgame" data-k="${id}">
-  <div class="nm">${esc(t.name)}</div><div class="muted small">${t.d.map(x=>esc(g.drivers[x].n)).join(' · ')}</div>
+  <div class="nm">${esc(t.name)}</div><div class="muted small">${t.d.map(x=>esc(g.drivers[x].n)).join(' ┬╖ ')}</div>
   <div class="lv"><span>Car ${o.toFixed(1)}</span><span>${g.pu[t.pu].n} power</span></div>${`<div class="bar" style="margin-top:4px"><i style="width:${(o-70)*4}%;background:${t.col}"></i></div>`}
   <div class="lv"><span>Board target P${t.exp}</span><span>${DIFF(t)}</span></div></button>`;}).join('')}</div>`}
  <div class="card" style="margin-top:18px"><h3>Import a save</h3><textarea id="imp" placeholder="Paste a save code"></textarea><p><button data-a="import">Load save code</button></p></div>`;
@@ -59,35 +59,35 @@ function legendsPick(){
  const g=newLegends('MP44');
  return`<h2>Legends: choose your car</h2><p class="muted">Eleven championship-winning cars from 1954 to 2023 race on a calendar of classic circuits. Then you draft two drivers from 43 all-time greats, picking in a snake order against the other teams. Ratings are game estimates, set so that every era can compete.</p>
  <div class="grid">${carRank(g).map(id=>{const t=g.teams[id];const o=carOvr(g,id);return`<button class="pick" style="--c:${t.col}" data-a="newleg" data-k="${id}">
-  <div class="nm">${esc(t.name)}</div><div class="muted small">${t.yr} · ${esc(g.pu[id].n)} engine · reliability ${t.rel}</div>
+  <div class="nm">${esc(t.name)}</div><div class="muted small">${t.yr} ┬╖ ${esc(g.pu[id].n)} engine ┬╖ reliability ${t.rel}</div>
   <div class="lv"><span>Car ${o.toFixed(1)}</span><span>Board target P${t.exp}</span></div><div class="bar" style="margin-top:4px"><i style="width:${(o-84)*7}%;background:${t.col}"></i></div></button>`;}).join('')}</div>`;
 }
 function draftView(){
  const Dr=G.draft;const myTurn=Dr.order[Dr.i]===G.me;const pool=Object.values(G.drivers).filter(d=>!d.team).sort((a,b)=>drvRating(b)-drvRating(a));
  const pickNo=Dr.i+1;
- return`<h2>Legends draft</h2><p>${myTurn?`<b>Your pick</b> · pick ${pickNo} of 22. Choose a driver for the ${esc(G.teams[G.me].name)}.`:'Waiting…'} <span class="muted">Snake order: the team that picks last in round 1 picks first in round 2.</span></p>
+ return`<h2>Legends draft</h2><p>${myTurn?`<b>Your pick</b> ┬╖ pick ${pickNo} of 22. Choose a driver for the ${esc(G.teams[G.me].name)}.`:'WaitingΓÇª'} <span class="muted">Snake order: the team that picks last in round 1 picks first in round 2.</span></p>
  <div class="hq"><div class="card scroll"><table><tr><th>Driver</th><th>Peak</th><th>Titles</th><th>Rating</th><th>Pace</th><th>Racecraft</th><th>Wet</th><th></th></tr>${pool.map(d=>`<tr><td><b>${esc(d.n)}</b> <span class="small muted">${d.nat}</span></td><td>${d.era}</td><td>${d.st.titles||''}</td><td><b>${drvRating(d)}</b></td><td>${d.pace}</td><td>${d.rc}</td><td>${d.wet}</td><td>${myTurn?`<button class="go" data-a="dpick" data-id="${d.id}" style="min-height:36px;padding:4px 12px">Pick</button>`:''}</td></tr>`).join('')}</table></div>
- <div><div class="card"><h3>Teams</h3><table>${Object.keys(G.teams).map(t=>`<tr class="${t===G.me?'me':''}"><td>${sw(t)}${esc(G.teams[t].name)}</td><td class="small">${G.teams[t].d.map(id=>esc(surname(G.drivers[id].n))).join(', ')||'<span class="muted">—</span>'}</td></tr>`).join('')}</table></div>
+ <div><div class="card"><h3>Teams</h3><table>${Object.keys(G.teams).map(t=>`<tr class="${t===G.me?'me':''}"><td>${sw(t)}${esc(G.teams[t].name)}</td><td class="small">${G.teams[t].d.map(id=>esc(surname(G.drivers[id].n))).join(', ')||'<span class="muted">ΓÇö</span>'}</td></tr>`).join('')}</table></div>
  <div class="card" style="margin-top:16px"><h3>Draft log</h3><div class="feed">${Dr.log.map(l=>`<p>${esc(l)}</p>`).join('')||'<p class="muted">You pick first.</p>'}</div></div></div></div>`;
 }
 // ---------------- HQ ----------------
 function trackStats(tr){return[['Overtaking',tr.ov*100],['Tyre wear',(tr.wr-.5)*120],['Power sensitivity',tr.pw*100],['Rain chance',tr.rn*200]].map(([n,v])=>`<div class="stat"><span>${n}</span>${bar(v)}<span class="small muted">${v<34?'Low':v<67?'Med':'High'}</span></div>`).join('');}
 function driverCard(id){const d=D(id);const r=drvRating(d);
- return`<div class="card"><div class="drv"><div class="num">${r}</div><div><h3 style="margin:0">${DN(id)}</h3><div class="muted small">${d.nat} · ${G.legends?'peak year '+d.era:'age '+d.age} · ${d.yrs>0?d.yrs+' yr'+(d.yrs>1?'s':'')+' left':'out of contract'} · ${M(d.sal)}/yr</div></div></div>
+ return`<div class="card"><div class="drv"><div class="num">${r}</div><div><h3 style="margin:0">${DN(id)}</h3><div class="muted small">${d.nat} ┬╖ ${G.legends?'peak year '+d.era:'age '+d.age} ┬╖ ${d.yrs>0?d.yrs+' yr'+(d.yrs>1?'s':'')+' left':'out of contract'} ┬╖ ${M(d.sal)}/yr</div></div></div>
  <div style="margin-top:10px">${[['Pace','pace'],['Racecraft','rc'],['Tyre care','tyre'],['Wet','wet'],['Consistency','cons'],['Morale','mor']].map(([n,k])=>`<div class="attr"><span>${n}</span>${bar(k==='mor'?d[k]:(d[k]-50)*2,k==='mor'?(d.mor<40?'#ff4d4d':d.mor<60?'#ffcc00':'#3ddc84'):'')}<b>${Math.round(d[k])}</b></div>`).join('')}</div>
  ${d.leaving?'<p class="tag r">Leaving at season end</p>':''}${d.next&&d.next.team===G.me?`<p class="tag g">Extended: ${d.next.yrs} yrs at ${M(d.next.sal)}</p>`:''}</div>`;}
 function hqView(){
  if(G.round>=NR(G))return`<div class="next"><h2>Season complete</h2><p>The ${esc(YL(G,G.year))} championship is over.</p><button class="go" data-a="seasonend">Season review</button></div>`;
  const tr=CAL(G)[G.round];const T=G.teams[G.me];const ranks=carRank(G);
  const media=G.media?`<div class="card" style="border-color:var(--warn);margin-bottom:16px"><span class="tag y">Media</span><h3 style="margin-top:8px">"${esc(G.media.q)}"</h3><div class="opt">${G.media.o.map((o,i)=>`<button data-a="media" data-k="${i}">${esc(o.t)}</button>`).join('')}</div></div>`:'';
- const ls=G.lastSum;const lr=G.res[G.round-1]&&G.res[G.round-1].R;const last=ls?`<div class="card"><h3>Last race${G.round?' · '+CAL(G)[G.round-1].n:''}</h3>${lr?`<p>${myDrivers(G).map(id=>{const i=lr.order.indexOf(id);return `${SN(id)} <b>${i<0?(lr.dnf[id]?'DNF':'—'):'P'+(i+1)}</b>`;}).join(' · ')}</p>`:''}${ls.obj?`<p>${ls.obj.ok?'<span class="tag g">Bonus won</span>':'<span class="tag r">Bonus missed</span>'}${esc(ls.obj.txt)}</p>`:''}
+ const ls=G.lastSum;const lr=G.res[G.round-1]&&G.res[G.round-1].R;const last=ls?`<div class="card"><h3>Last race${G.round?' ┬╖ '+CAL(G)[G.round-1].n:''}</h3>${lr?`<p>${myDrivers(G).map(id=>{const i=lr.order.indexOf(id);return `${SN(id)} <b>${i<0?(lr.dnf[id]?'DNF':'ΓÇö'):'P'+(i+1)}</b>`;}).join(' ┬╖ ')}</p>`:''}${ls.obj?`<p>${ls.obj.ok?'<span class="tag g">Bonus won</span>':'<span class="tag r">Bonus missed</span>'}${esc(ls.obj.txt)}</p>`:''}
   <table>${ls.money.map(([n,v])=>`<tr><td>${n}</td><td style="text-align:right;color:${v<0?'#ff8a8a':'#7ef0aa'}">${M(v)}</td></tr>`).join('')}</table>
-  ${ls.dev.map(x=>`<p>${SIZES[x.size].n} · ${AREAS[x.area]}: <b style="color:${x.gain<0?'#ff8a8a':'#7ef0aa'}">${x.gain>=0?'+':''}${x.gain.toFixed(1)}</b></p>`).join('')}
+  ${ls.dev.map(x=>`<p>${SIZES[x.size].n} ┬╖ ${AREAS[x.area]}: <b style="color:${x.gain<0?'#ff8a8a':'#7ef0aa'}">${x.gain>=0?'+':''}${x.gain.toFixed(1)}</b></p>`).join('')}
   ${ls.ach.map(a=>`<p><span class="tag y">Achievement</span>${esc(a)}</p>`).join('')}
   <p class="muted small">Board confidence ${ls.conf>=0?'+':''}${ls.conf.toFixed(1)}</p></div>`:'';
  return`${media}<div class="hq"><div>
  <div class="next"><div><span class="tag">Round ${G.round+1}</span>${tr.sp?'<span class="tag r">Sprint weekend</span>':''}${tr.st?'<span class="tag">Street circuit</span>':''}</div>
- <h2 style="margin-top:10px">${tr.n} GP</h2><p class="muted" style="margin-top:-6px">${tr.c} · ${DT(G,G.round)}${G.legends?'':' '+G.year} · ${tr.laps} laps</p>
+ <h2 style="margin-top:10px">${tr.n} GP</h2><p class="muted" style="margin-top:-6px">${tr.c} ┬╖ ${DT(G,G.round)}${G.legends?'':' '+G.year} ┬╖ ${tr.laps} laps</p>
  ${trackStats(tr)}
  ${G.obj?`<p style="margin-top:14px"><span class="tag y">Sponsor bonus ${M(G.obj.bonus)}</span>${esc(G.obj.txt)}</p>`:''}
  <button class="go" style="margin-top:8px;min-width:200px" data-a="startwk">Go to ${tr.n}</button></div>
@@ -115,7 +115,7 @@ function practiceV(W){
  <button class="go" data-a="wkstep" data-k="${W.sprint?'sq':'q'}">${W.sprint?'Sprint qualifying':'Qualifying'}</button></div>`;
  return`<p class="muted">Free practice: choose the team's programme. Your simulator level is ${G.teams[G.me].sim}/5.</p>
  <div class="grid">${Object.keys(PROGS).map(k=>`<div class="card"><h3>${PROGS[k].n}</h3><p class="muted">${PROGS[k].d}</p><button class="go" data-a="prac" data-k="${k}">Run this</button></div>`).join('')}</div>
- <div class="card" style="margin-top:16px"><h3>Forecast</h3><p>Qualifying: ${W.fcQ}% chance of rain${W.sprint?` · Sprint qualifying ${W.fcSQ}%`:''}</p><p>Race: ${W.fc.ch}% · ${esc(W.fc.txt)}${W.fc.heavy?' (heavy)':''}</p></div>`;
+ <div class="card" style="margin-top:16px"><h3>Forecast</h3><p>Qualifying: ${W.fcQ}% chance of rain${W.sprint?` ┬╖ Sprint qualifying ${W.fcSQ}%`:''}</p><p>Race: ${W.fc.ch}% ┬╖ ${esc(W.fc.txt)}${W.fc.heavy?' (heavy)':''}</p></div>`;
 }
 function qualiV(kind){
  const W=G.wk;const S=W.qs&&W.qkind===kind?W.qs:null;const seg=S?S.seg+1:1;const wet=kind==='Q'?W.wQ:W.wSQ;
@@ -129,23 +129,139 @@ function qualiV(kind){
   <button class="go" data-a="qrun" data-k="${kind}">Run ${nm}${seg}</button></div>`;
  }
  if(S){const r=S.res[S.seg];const n=r.length;const cut=S.seg===3?0:6;
-  html+=`<div class="card" style="margin-top:16px"><h3>${nm}${S.seg} results</h3><div class="scroll"><table><tr><th>Pos</th><th>Driver</th><th>Team</th><th>Time</th><th></th></tr>${r.map((x,i)=>`<tr class="${D(x.id).team===G.me?'me':''}" style="${i>=n-cut?'opacity:.5':''}"><td>${i+1}</td><td>${DN(x.id)}</td><td>${sw(D(x.id).team)}${esc(tname(G,D(x.id).team))}</td><td>${x.t===Infinity?'No time':fmtLap(x.t)}</td><td class="small muted">${esc(x.note||'')}${i>=n-cut?' · out':''}</td></tr>`).join('')}</table></div></div>`;}
- if(done){const g=kind==='Q'?W.grid:W.sgrid;html+=`<div class="card" style="margin-top:16px"><h3>${kind==='Q'?'Starting grid':'Sprint grid'}</h3><p>Pole: <b>${DN(g[0])}</b> (${esc(tname(G,D(g[0]).team))}). ${myDrivers(G).map(id=>`${SN(id)} P${g.indexOf(id)+1}`).join(' · ')}</p><button class="go" data-a="wkstep" data-k="${kind==='Q'?'rprep':'sprep'}">${kind==='Q'?'Race prep':'Sprint prep'}</button></div>`;}
+  html+=`<div class="card" style="margin-top:16px"><h3>${nm}${S.seg} results</h3><div class="scroll"><table><tr><th>Pos</th><th>Driver</th><th>Team</th><th>Time</th><th></th></tr>${r.map((x,i)=>`<tr class="${D(x.id).team===G.me?'me':''}" style="${i>=n-cut?'opacity:.5':''}"><td>${i+1}</td><td>${DN(x.id)}</td><td>${sw(D(x.id).team)}${esc(tname(G,D(x.id).team))}</td><td>${x.t===Infinity?'No time':fmtLap(x.t)}</td><td class="small muted">${esc(x.note||'')}${i>=n-cut?' ┬╖ out':''}</td></tr>`).join('')}</table></div></div>`;}
+ if(done){const g=kind==='Q'?W.grid:W.sgrid;html+=`<div class="card" style="margin-top:16px"><h3>${kind==='Q'?'Starting grid':'Sprint grid'}</h3><p>Pole: <b>${DN(g[0])}</b> (${esc(tname(G,D(g[0]).team))}). ${myDrivers(G).map(id=>`${SN(id)} P${g.indexOf(id)+1}`).join(' ┬╖ ')}</p><button class="go" data-a="wkstep" data-k="${kind==='Q'?'rprep':'sprep'}">${kind==='Q'?'Race prep':'Sprint prep'}</button></div>`;}
  return html;
 }
 const fmtLap=t=>{const m=Math.floor(t/60);return m+':'+(t-m*60).toFixed(3).padStart(6,'0');};
 function lifeEst(tr,c){const T=G.teams[G.me];return Math.round(TYRES[c].life/tr.wr*(.85+(T.ch-70)/100)*(.92+.16*(G.wk.setupR[G.me]||.5)));}
+function pwFmtTot(s){
+ var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=(s%60).toFixed(1).padStart(4,'0');
+ return h?(h+':'+String(m).padStart(2,'0')+':'+sec):(m+':'+sec);
+}
+function pwEvalStrat(tr,laps,id,stints){
+ var d=G.drivers[id],tm=G.teams[G.me];
+ var base=carDelta(G,G.me,tr)-((G.wk.setupR[G.me]||.5)-.5)*.15+(95-d.pace)*.035+(65-d.mor)*.002;
+ var pitAvg=tr.pl+2.4+(5-tm.pit)*.15;
+ var segs=[],cur=[],sIdx=0,wear=0,total=0,maxWear=0;
+ for(var L=1;L<=laps;L++){
+  var nxt=stints[sIdx+1];
+  if(nxt&&L===nxt.pit){
+   cur.push({L:L,v:Math.max(0,(1-wear)*100)});
+   segs.push({ty:stints[sIdx].ty,pts:cur});
+   cur=[];sIdx++;wear=0;total+=pitAvg;
+  }
+  var ty=stints[sIdx].ty;
+  var life=TYRES[ty].life/tr.wr*(.85+(tm.ch-70)/100)*(.85+(d.tyre-70)/100)*(.92+.16*(G.wk.setupR[G.me]||.5));
+  cur.push({L:L,v:Math.max(0,(1-wear)*100)});
+  wear+=1/life;
+  if(wear>maxWear)maxWear=wear;
+  var deg=1.4*wear*wear+(wear>1?(wear-1)*15:0);
+  total+=tr.b+(base+TYRES[ty].off+deg+(laps-L)*.03)*(tr.b/90);
+ }
+ if(cur.length)segs.push({ty:stints[sIdx].ty,pts:cur});
+ return{stints:stints,segs:segs,total:total,maxWear:maxWear,stops:stints.length-1};
+}
+function pwRenderStrat(label,tr,laps,id,ev){
+ var cols={S:'#ff3b30',M:'#f5c518',H:'#d0d4dc'};
+ var pLaps=ev.stints.slice(1).map(function(s){return s.pit;});
+ var W=600,H=152,pL=58,pR=14,pT=20,pB=34;
+ function x(L){return pL+((L-1)/Math.max(1,laps-1))*(W-pL-pR);}
+ function y(v){return pT+(1-v/100)*(H-pT-pB);}
+ var midY=(pT+(H-pB))/2;
+ var midX=(pL+(W-pR))/2;
+ var axes='<line x1="'+pL+'" y1="'+pT+'" x2="'+pL+'" y2="'+y(0)+'" stroke="currentColor" stroke-opacity=".2"/>';
+ axes+='<line x1="'+pL+'" y1="'+y(0)+'" x2="'+(W-pR)+'" y2="'+y(0)+'" stroke="currentColor" stroke-opacity=".2"/>';
+ axes+='<text x="'+(pL-6)+'" y="'+(pT+4)+'" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">100%</text>';
+ axes+='<text x="'+(pL-6)+'" y="'+(H-pB+3)+'" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">0%</text>';
+ axes+='<line x1="'+pL+'" y1="'+y(30).toFixed(1)+'" x2="'+(W-pR)+'" y2="'+y(30).toFixed(1)+'" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="2,3"/>';
+ axes+='<text x="'+(pL-6)+'" y="'+(y(30)+3).toFixed(1)+'" text-anchor="end" font-size="8.5" fill="currentColor" opacity=".55">30%</text>';
+ axes+='<text x="14" y="'+midY.toFixed(1)+'" text-anchor="middle" font-size="9.5" fill="currentColor" opacity=".7" transform="rotate(-90 14 '+midY.toFixed(1)+')">Tyre life (%)</text>';
+ axes+='<text x="'+pL+'" y="'+(H-18)+'" font-size="9" fill="currentColor" opacity=".6">L1</text>';
+ pLaps.forEach(function(pl){axes+='<text x="'+x(pl).toFixed(1)+'" y="'+(H-18)+'" text-anchor="middle" font-size="9" fill="currentColor" opacity=".7">L'+pl+'</text>';});
+ axes+='<text x="'+(W-pR)+'" y="'+(H-18)+'" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">L'+laps+'</text>';
+ axes+='<text x="'+midX.toFixed(1)+'" y="'+(H-4)+'" text-anchor="middle" font-size="9.5" fill="currentColor" opacity=".7">Lap</text>';
+ var lines=ev.segs.map(function(seg,idx){
+  var col=cols[seg.ty]||'#d0d4dc';
+  var dStr=seg.pts.map(function(p,i){return (i?'L':'M')+x(p.L).toFixed(1)+','+y(p.v).toFixed(1);}).join(' ');
+  var jump='';
+  if(idx>0){
+   var prev=ev.segs[idx-1].pts[ev.segs[idx-1].pts.length-1];
+   var px=x(prev.L).toFixed(1);
+   jump='<line x1="'+px+'" y1="'+y(prev.v).toFixed(1)+'" x2="'+x(seg.pts[0].L).toFixed(1)+'" y2="'+y(seg.pts[0].v).toFixed(1)+'" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3,3"/>';
+   jump+='<text x="'+px+'" y="'+(pT-6)+'" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">Pit window</text>';
+  }
+  return jump+'<path d="'+dStr+'" fill="none" stroke="'+col+'" stroke-width="2.2"/>';
+ }).join('');
+ var pitTxt=pLaps.length?' (pit '+pLaps.map(function(l){return 'L'+l;}).join(', ')+')':' (no stop)';
+ var title=ev.stints.map(function(s){return TYRES[s.ty].n;}).join(' -> ')+pitTxt;
+ return '<div style="margin:12px 0"><div style="margin-bottom:4px"><b>'+label+' ┬╖ Est. '+pwFmtTot(ev.total)+' ┬╖ '+title+' ('+DN(id)+')</b></div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block">'+axes+lines+'</svg></div>';
+}
+function stratBox(kind,tr,laps){
+ var id=myDrivers(G)[0];if(!id)return'';
+ var cands=[];
+ var dry=['S','M','H'];
+ if(kind==='S'){
+  dry.forEach(function(ty){cands.push([{ty:ty}]);});
+ }
+ var pairs=[['S','M'],['M','S'],['S','H'],['H','S'],['M','H'],['H','M']];
+ var minP=Math.max(2,Math.floor(laps*.22)),maxP=Math.min(laps-1,Math.ceil(laps*.78));
+ for(var p=minP;p<=maxP;p++){
+  pairs.forEach(function(pr){cands.push([{ty:pr[0]},{ty:pr[1],pit:p}]);});
+ }
+ if(kind==='R'&&laps>=24){
+  var triples=[];
+  dry.forEach(function(a){dry.forEach(function(b){dry.forEach(function(c){
+   if(a!==b||b!==c)triples.push([a,b,c]);
+  });});});
+  var step=laps>45?2:1;
+  var p1Min=Math.max(4,Math.floor(laps*.20)),p1Max=Math.floor(laps*.45);
+  var p2Max=Math.min(laps-3,Math.ceil(laps*.82));
+  for(var p1=p1Min;p1<=p1Max;p1+=step){
+   for(var p2=p1+Math.max(5,Math.floor(laps*.20));p2<=p2Max;p2+=step){
+    triples.forEach(function(t){cands.push([{ty:t[0]},{ty:t[1],pit:p1},{ty:t[2],pit:p2}]);});
+   }
+  }
+ }
+ var all=cands.map(function(st){return pwEvalStrat(tr,laps,id,st);}).sort(function(a,b){return a.total-b.total;});
+ var clean=all.filter(function(e){return e.maxWear<=0.7;});
+ if(!clean.length&&kind==='R'&&laps>=32){
+  var threeCands=[];
+  var quads=[['S','M','M','S'],['S','M','H','S'],['M','M','M','S'],['M','H','M','S'],['S','H','H','M'],['M','H','H','S']];
+  var q1=Math.round(laps*.25),q2=Math.round(laps*.50),q3=Math.round(laps*.75);
+  [-2,0,2].forEach(function(d1){
+   [-2,0,2].forEach(function(d2){
+    [-2,0,2].forEach(function(d3){
+     var a=q1+d1,b=q2+d2,c=q3+d3;
+     if(a>=4&&b-a>=6&&c-b>=6&&c<=laps-3){
+      quads.forEach(function(q){threeCands.push([{ty:q[0]},{ty:q[1],pit:a},{ty:q[2],pit:b},{ty:q[3],pit:c}]);});
+     }
+    });
+   });
+  });
+  var threeEval=threeCands.map(function(st){return pwEvalStrat(tr,laps,id,st);}).sort(function(x,y){return x.total-y.total;});
+  clean=threeEval.filter(function(e){return e.maxWear<=0.7;});
+  if(!clean.length)all=all.concat(threeEval).sort(function(x,y){return x.total-y.total;});
+ }
+ var pool=clean.length?clean:all;
+ var rec=pool[0];
+ var alt=pool.find(function(e){
+  return e!==rec&&(e.stops!==rec.stops||e.stints.map(function(s){return s.ty;}).join('')!==rec.stints.map(function(s){return s.ty;}).join(''));
+ })||pool[1]||rec;
+ return pwRenderStrat('Recommended strategy',tr,laps,id,rec)+pwRenderStrat('Alternate strategy',tr,laps,id,alt);
+}
 function prepV(kind){
  const W=G.wk;const tr=W.tr;const grid=kind==='S'?W.sgrid:W.grid;const laps=kind==='S'?Math.max(15,Math.round(tr.laps/3)):tr.laps;
  const ws=kind==='S'?W.wxS:W.wxR;const wet0=ws.some(w=>w.s===0);const fc=kind==='S'?W.fcS:W.fc;
  W.auto=W.auto||{};
  myDrivers(G).forEach(id=>{if(!W.start[id]||W.startK!==kind)W.start[id]=wet0?(ws.find(w=>w.s===0).pk>.75?'W':'I'):(kind==='S'?'M':'M');});W.startK=kind;
- return`<div class="card"><h3>${kind==='S'?'Sprint':'Grand Prix'} · ${laps} laps</h3>
- <p>Forecast: ${fc.ch}% rain · ${esc(fc.txt)}. ${wet0?'<b>The track is wet at the start.</b>':''}</p>
+ return`<div class="card"><h3>${kind==='S'?'Sprint':'Grand Prix'} ┬╖ ${laps} laps</h3>
+ <p>Forecast: ${fc.ch}% rain ┬╖ ${esc(fc.txt)}. ${wet0?'<b>The track is wet at the start.</b>':''}</p>
  <p class="muted small">Engineer's tyre estimate here: Soft about ${lifeEst(tr,'S')} laps, Medium about ${lifeEst(tr,'M')}, Hard about ${lifeEst(tr,'H')}. Pit lane costs about ${tr.pl}s. ${kind==='R'?'In a dry race you must use two different dry compounds.':'No pit stop is required in the sprint.'}</p>
  ${myDrivers(G).map(id=>`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;padding-top:10px;border-top:1px solid var(--line)"><b style="width:10em">P${grid.indexOf(id)+1} ${DN(id)}</b>
   <div class="opt">${['S','M','H','I','W'].map(t=>`<button class="${W.start[id]===t?'on':''}" data-a="stty" data-id="${id}" data-k="${t}">${ty(t)} ${TYRES[t].n}</button>`).join('')}</div>
   <label class="small"><input type="checkbox" data-a="autoset" data-id="${id}" ${W.auto[id]?'checked':''}> Let the engineer run his strategy</label></div>`).join('')}
+ ${stratBox(kind,tr,laps)}
  <button class="go" data-a="lights" data-k="${kind}" style="min-width:200px">Lights out</button></div>`;
 }
 
@@ -198,20 +314,20 @@ function drawLive(){
  $('lapn').textContent=R.done?'Finished':`Lap ${R.lap}/${R.laps}`;
  $('flag').innerHTML=R.done?'<span class="flag f">Chequered flag</span>':R.sc>0?`<span class="flag sc">${R.scT==='SC'?'Safety car':'Virtual safety car'}</span>`:'<span class="flag g">Green flag</span>';
  const nxt=R.ws.find(w=>w.s>R.lap&&w.s-R.lap<=5);
- $('wx').innerHTML=`Track: <b>${wxText(R.wet)}</b>${R.wet>.04?` (${Math.round(R.wet*100)}%)`:''}${nxt?` · Radar: rain in about ${Math.max(1,nxt.s-R.lap+RI(-1,1))} laps`:''}`;
+ $('wx').innerHTML=`Track: <b>${wxText(R.wet)}</b>${R.wet>.04?` (${Math.round(R.wet*100)}%)`:''}${nxt?` ┬╖ Radar: rain in about ${Math.max(1,nxt.s-R.lap+RI(-1,1))} laps`:''}`;
  drawSpd();
  const base=R.tr.b;
- $('tower').innerHTML=`<tr><th>P</th><th>Driver</th><th>Gap</th><th>Tyre</th><th>Pits</th></tr>`+R.cars.map(c=>`<tr class="${c.mine?'me':''}" style="${c.dnf?'opacity:.45':''}"><td class="ps">${c.dnf?'—':c.pos}</td><td>${sw(c.tm)}<b>${code(c.id)}</b> <span class="small muted">${c.pos<c.grid&&!c.dnf?'▲'+(c.grid-c.pos):c.pos>c.grid&&!c.dnf?'▼'+(c.pos-c.grid):''}</span></td>
+ $('tower').innerHTML=`<tr><th>P</th><th>Driver</th><th>Gap</th><th>Tyre</th><th>Pits</th></tr>`+R.cars.map(c=>`<tr class="${c.mine?'me':''}" style="${c.dnf?'opacity:.45':''}"><td class="ps">${c.dnf?'ΓÇö':c.pos}</td><td>${sw(c.tm)}<b>${code(c.id)}</b> <span class="small muted">${c.pos<c.grid&&!c.dnf?'Γû▓'+(c.grid-c.pos):c.pos>c.grid&&!c.dnf?'Γû╝'+(c.pos-c.grid):''}</span></td>
   <td class="small">${c.dnf?esc(c.dnf):c.pos===1?(R.done?'Winner':'Leader'):fmtGap(c.gap,base)}${c.pen?` <span style="color:#ff8a8a">+${c.pen}s</span>`:''}${c.inPit&&!c.dnf?' <span class="tag">PIT</span>':''}</td>
   <td>${c.dnf?'':ty(c.ty)} <span class="small muted">${c.dnf?'':c.age}</span></td><td class="small">${c.pits}</td></tr>`).join('');
  const mine=R.cars.filter(c=>c.mine);
  const canSwap=!R.done&&(()=>{const s=R.cars.filter(c=>!c.dnf);for(let i=1;i<s.length;i++)if(s[i-1].mine&&s[i].mine)return true;return false;})();
  $('ctl').innerHTML=R.done?`<div class="card"><h3>${DN(R.cars[0].id)} wins</h3><button class="go" data-a="raceres">Results</button></div>`:mine.map(c=>{
   const ahead=R.cars[c.pos-2],behind=R.cars[c.pos];
-  return`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3 style="margin:0">P${c.dnf?'—':c.pos} ${SN(c.id)}</h3><span class="small muted">${c.dnf?esc(c.dnf):(ahead&&!ahead.dnf?`${code(ahead.id)} +${(c.tot-ahead.tot).toFixed(1)}`:'')+(behind&&!behind.dnf?` · ${code(behind.id)} -${(behind.tot-c.tot).toFixed(1)}`:'')}</span></div>
-  ${c.dnf?'':`<div style="display:flex;gap:8px;align-items:center;margin:8px 0">${ty(c.ty)}<div style="flex:1">${bar(100-Math.min(100,c.wear*100),c.wear>1?'#ff4d4d':c.wear>.75?'#ffcc00':'#3ddc84')}</div><span class="small">${Math.max(0,Math.round(100-c.wear*100))}% · ${c.age} laps</span></div>
+  return`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3 style="margin:0">P${c.dnf?'ΓÇö':c.pos} ${SN(c.id)}</h3><span class="small muted">${c.dnf?esc(c.dnf):(ahead&&!ahead.dnf?`${code(ahead.id)} +${(c.tot-ahead.tot).toFixed(1)}`:'')+(behind&&!behind.dnf?` ┬╖ ${code(behind.id)} -${(behind.tot-c.tot).toFixed(1)}`:'')}</span></div>
+  ${c.dnf?'':`<div style="display:flex;gap:8px;align-items:center;margin:8px 0">${ty(c.ty)}<div style="flex:1">${bar(100-Math.min(100,c.wear*100),c.wear>1?'#ff4d4d':c.wear>.75?'#ffcc00':'#3ddc84')}</div><span class="small">${Math.max(0,Math.round(100-c.wear*100))}% ┬╖ ${c.age} laps</span></div>
   <div class="small muted">Driving mode</div><div class="opt">${[['C','Save'],['N','Normal'],['P','Push']].map(([k,n])=>`<button class="${c.mode===k?'on':''}" data-a="mode" data-id="${c.id}" data-k="${k}" ${c.auto?'disabled':''}>${n}</button>`).join('')}</div>
-  <div class="small muted" style="margin-top:6px">${c.box?`Boxing this lap for ${TYRES[c.box].n} · tap again to cancel`:'Box for'}</div><div class="opt">${['S','M','H','I','W'].map(t=>`<button class="${c.box===t?'on':''}" data-a="box" data-id="${c.id}" data-k="${t}" ${c.auto?'disabled':''}>${ty(t)}</button>`).join('')}</div>
+  <div class="small muted" style="margin-top:6px">${c.box?`Boxing this lap for ${TYRES[c.box].n} ┬╖ tap again to cancel`:'Box for'}</div><div class="opt">${['S','M','H','I','W'].map(t=>`<button class="${c.box===t?'on':''}" data-a="box" data-id="${c.id}" data-k="${t}" ${c.auto?'disabled':''}>${ty(t)}</button>`).join('')}</div>
   <label class="small" style="display:block;margin-top:8px"><input type="checkbox" data-a="auto" data-id="${c.id}" ${c.auto?'checked':''}> Engineer runs strategy</label>`}</div>`;}).join('')+(canSwap?`<div class="card"><h3>Team orders</h3><p class="small muted">Tell the lead car to let the other one through. It will hurt his morale.</p><button data-a="swap">Swap my drivers</button></div>`:'');
  $('radio').innerHTML=R.log.slice(0,60).map(l=>`<p class="${l.m?'m':''} k-${l.k}"><span class="muted">L${l.l}</span> ${esc(l.txt)}</p>`).join('');
 }
@@ -233,10 +349,10 @@ function factoryView(){
  <div class="card" style="margin-bottom:16px"><h3>Car</h3>${Object.keys(AREAS).map(k=>`<div class="stat" style="grid-template-columns:11em minmax(0,1fr) 7em"><span>${AREAS[k]}</span>${bar((vals[k]-60)*2.5)}<span><b>${vals[k].toFixed(1)}</b> <span class="small muted">best ${bests[k].toFixed(0)}</span></span></div>`).join('')}
  <p class="small muted">${works?`You are the ${esc(pu.n)} works team: you can develop the power unit, and your customers get your gains too.`:`You are a ${esc(pu.n)} customer. Power-unit gains come from the works team.`}</p></div>
  <h3>Start a project <span class="muted small">(${active.length}/3 running)</span></h3>
- <div class="grid">${Object.keys(AREAS).filter(a=>a!=='pu'||works).map(a=>`<div class="card"><h3>${AREAS[a]}</h3>${Object.keys(SIZES).map(s=>{const S=SIZES[s];const e=S.mu*devEff(G,G.me,a);return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0"><span class="small"><b>${S.n}</b><br><span class="muted">${M(S.cost)} · ${Math.max(1,S.races-(T.fac>=5?1:0))} races · about +${e.toFixed(1)}${s==='radical'?', risky':''}</span></span><button data-a="proj" data-k="${a}" data-id="${s}" ${G.devLeft<S.cost||active.length>=3||G.round>=24?'disabled':''}>Start</button></div>`;}).join('')}</div>`).join('')}</div>
+ <div class="grid">${Object.keys(AREAS).filter(a=>a!=='pu'||works).map(a=>`<div class="card"><h3>${AREAS[a]}</h3>${Object.keys(SIZES).map(s=>{const S=SIZES[s];const e=S.mu*devEff(G,G.me,a);return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0"><span class="small"><b>${S.n}</b><br><span class="muted">${M(S.cost)} ┬╖ ${Math.max(1,S.races-(T.fac>=5?1:0))} races ┬╖ about +${e.toFixed(1)}${s==='radical'?', risky':''}</span></span><button data-a="proj" data-k="${a}" data-id="${s}" ${G.devLeft<S.cost||active.length>=3||G.round>=24?'disabled':''}>Start</button></div>`;}).join('')}</div>`).join('')}</div>
  <h3 style="margin-top:20px">In development</h3>${active.length?`<div class="card"><table>${active.map(p=>`<tr><td>${SIZES[p.size].n}</td><td>${AREAS[p.area]}</td><td>Arrives in ${p.left} race${p.left>1?'s':''}</td></tr>`).join('')}</table></div>`:'<p class="muted">Nothing in the pipeline.</p>'}
  <h3 style="margin-top:20px">Facilities <span class="muted small">(paid from cash, outside the cap)</span></h3>
- <div class="grid">${Object.keys(FACS).map(k=>`<div class="card"><h3>${FACS[k]}</h3><p style="font-size:24px;font-weight:900;margin:0">${'■'.repeat(T[k])}<span style="opacity:.25">${'■'.repeat(5-T[k])}</span></p><p class="small muted">${{tun:'Better aero development.',sim:'Better practice setups.',fac:'Better chassis, PU and reliability development. Level 5 delivers parts a race sooner.',pit:'Faster stops and fewer slow ones.'}[k]}</p>${T[k]<5?`<button data-a="fac" data-k="${k}" ${T.cash<facCost(T[k])?'disabled':''}>Upgrade for ${M(facCost(T[k]))}</button>`:'<span class="tag g">Maximum</span>'}</div>`).join('')}</div>`;
+ <div class="grid">${Object.keys(FACS).map(k=>`<div class="card"><h3>${FACS[k]}</h3><p style="font-size:24px;font-weight:900;margin:0">${'Γûá'.repeat(T[k])}<span style="opacity:.25">${'Γûá'.repeat(5-T[k])}</span></p><p class="small muted">${{tun:'Better aero development.',sim:'Better practice setups.',fac:'Better chassis, PU and reliability development. Level 5 delivers parts a race sooner.',pit:'Faster stops and fewer slow ones.'}[k]}</p>${T[k]<5?`<button data-a="fac" data-k="${k}" ${T.cash<facCost(T[k])?'disabled':''}>Upgrade for ${M(facCost(T[k]))}</button>`:'<span class="tag g">Maximum</span>'}</div>`).join('')}</div>`;
 }
 
 // ---------------- drivers / market ----------------
@@ -245,19 +361,19 @@ function driversView(){
  const list=Object.values(G.drivers).filter(d=>mkFilter==='all'?true:mkFilter==='fa'?!d.team:mkFilter==='jr'?d.age<=23&&!d.team:d.team&&d.team!==G.me).sort((a,b)=>drvRating(b)-drvRating(a));
  const sel=mkSel&&G.drivers[mkSel]?offerPanel(G.drivers[mkSel]):'';
  return`<h2>Drivers</h2><div class="grid">${T.d.map(id=>driverCard(id)+`<div class="opt" style="margin-top:-6px;margin-bottom:6px">${open&&!D(id).leaving?`<button data-a="sel" data-id="${id}">Extend contract</button><button data-a="rel" data-id="${id}">Release</button>`:''}</div>`).join('')}</div>
- <div class="card" style="margin:16px 0"><h3>Next season</h3><p>${seats.length?seats.map(id=>DN(id)).join(' and '):'Nobody signed yet'}${seats.length<2?` · <b style="color:var(--warn)">${2-seats.length} seat${seats.length===1?'':'s'} to fill</b>`:''}</p>
+ <div class="card" style="margin:16px 0"><h3>Next season</h3><p>${seats.length?seats.map(id=>DN(id)).join(' and '):'Nobody signed yet'}${seats.length<2?` ┬╖ <b style="color:var(--warn)">${2-seats.length} seat${seats.length===1?'':'s'} to fill</b>`:''}</p>
  <p class="small muted">${open?'The market is open. Deals made now start next season. Drivers under contract elsewhere need a buyout.':`The market opens after round ${SUMR(G)+1}.`}</p></div>
  ${sel}
  <h3>Driver market</h3><div class="opt" style="margin-bottom:10px">${[['all','Everyone'],['fa','Free agents'],['jr','Young prospects'],['ct','Other teams']].map(([k,n])=>`<button class="${mkFilter===k?'on':''}" data-a="mkf" data-k="${k}">${n}</button>`).join('')}</div>
- <div class="card scroll"><table><tr><th>Driver</th><th>Team</th><th>${G.legends?'Era':'Age'}</th><th>Rating</th><th>Potential</th><th>Contract</th><th>Asks</th><th></th></tr>${list.map(d=>`<tr class="${d.team===G.me?'me':''}"><td>${esc(d.n)} <span class="small muted">${d.nat}</span></td><td>${d.team?sw(d.team)+esc(G.teams[d.team].name):'<span class="muted">Free</span>'}${d.next?` <span class="tag">→ ${esc(tname(G,d.next.team))}</span>`:''}</td><td>${G.legends?d.era:d.age}</td><td><b>${drvRating(d)}</b></td><td>${!G.legends&&d.age<=25?d.pot:''}</td><td class="small">${d.team?d.yrs+' yr':''}</td><td class="small">${M(askSal(d))}</td><td>${d.team!==G.me&&open&&!d.next?`<button data-a="sel" data-id="${d.id}" style="min-height:36px;padding:4px 10px">Offer</button>`:''}</td></tr>`).join('')}</table></div>`;
+ <div class="card scroll"><table><tr><th>Driver</th><th>Team</th><th>${G.legends?'Era':'Age'}</th><th>Rating</th><th>Potential</th><th>Contract</th><th>Asks</th><th></th></tr>${list.map(d=>`<tr class="${d.team===G.me?'me':''}"><td>${esc(d.n)} <span class="small muted">${d.nat}</span></td><td>${d.team?sw(d.team)+esc(G.teams[d.team].name):'<span class="muted">Free</span>'}${d.next?` <span class="tag">ΓåÆ ${esc(tname(G,d.next.team))}</span>`:''}</td><td>${G.legends?d.era:d.age}</td><td><b>${drvRating(d)}</b></td><td>${!G.legends&&d.age<=25?d.pot:''}</td><td class="small">${d.team?d.yrs+' yr':''}</td><td class="small">${M(askSal(d))}</td><td>${d.team!==G.me&&open&&!d.next?`<button data-a="sel" data-id="${d.id}" style="min-height:36px;padding:4px 10px">Offer</button>`:''}</td></tr>`).join('')}</table></div>`;
 }
 function offerPanel(d){
  const ask=askSal(d);const s=window._os||{sal:ask,yrs:2};if(s.id!==d.id){s.id=d.id;s.sal=ask;s.yrs=2;}window._os=s;
  const ch=interest(G,d,s.sal,s.yrs);const bo=buyout(G,d);
- return`<div class="card" style="margin-bottom:16px;border-color:var(--tc)"><h3>${d.team===G.me?'Extend':'Offer'}: ${esc(d.n)} <span class="muted small">rating ${drvRating(d)} · asks ${M(ask)}/yr</span></h3>
+ return`<div class="card" style="margin-bottom:16px;border-color:var(--tc)"><h3>${d.team===G.me?'Extend':'Offer'}: ${esc(d.n)} <span class="muted small">rating ${drvRating(d)} ┬╖ asks ${M(ask)}/yr</span></h3>
  <div class="small muted">Salary per season</div><div class="opt">${[.8,1,1.3,1.6].map(f=>{const v=+(ask*f).toFixed(1);return`<button class="${Math.abs(s.sal-v)<.05?'on':''}" data-a="osal" data-k="${v}">${M(v)}</button>`;}).join('')}</div>
  <div class="small muted" style="margin-top:8px">Years</div><div class="opt">${[1,2,3].map(y=>`<button class="${s.yrs===y?'on':''}" data-a="oyrs" data-k="${y}">${y}</button>`).join('')}</div>
- <p>Chance he says yes: <b style="font-size:20px">${ch}%</b>${bo?` · buyout from ${esc(tname(G,d.team))}: <b>${M(bo)}</b>`:''}</p>
+ <p>Chance he says yes: <b style="font-size:20px">${ch}%</b>${bo?` ┬╖ buyout from ${esc(tname(G,d.team))}: <b>${M(bo)}</b>`:''}</p>
  <div class="opt"><button class="go" data-a="offer">Make the offer</button><button data-a="unsel">Cancel</button></div></div>`;
 }
 
@@ -272,7 +388,7 @@ function calendarView(){
  return`<h2>${esc(YL(G,G.year))} calendar</h2><div class="card scroll"><table><tr><th>Rd</th><th>Date</th><th>Grand Prix</th><th>Winner</th><th>Your best</th></tr>${CAL(G).map((t,i)=>{const r=G.res[i]&&G.res[i].R;let best='';if(r){const ps=myDrivers(G).map(id=>r.order.indexOf(id)).filter(x=>x>=0);best=ps.length?'P'+(Math.min(...ps)+1):'DNF';}
  return`<tr class="${i===G.round?'me':''}"><td>${i+1}</td><td class="small">${DT(G,i)}</td><td>${t.n}${t.sp?' <span class="tag r">Sprint</span>':''}</td><td>${r?DN(r.order[0]):''}</td><td>${best}</td></tr>`;}).join('')}</table></div>`;
 }
-function newsView(){return`<h2>Paddock news</h2><div class="card feed">${G.news.map(n=>`<p><span class="muted small">${n.y} · R${n.r+1}</span> ${n.k==='ach'?'<span class="tag y">Achievement</span>':n.k==='mkt'?'<span class="tag">Market</span>':n.k==='dev'?'<span class="tag g">Factory</span>':n.k==='bad'?'<span class="tag r">Setback</span>':''}${esc(n.s)}</p>`).join('')}</div>`;}
+function newsView(){return`<h2>Paddock news</h2><div class="card feed">${G.news.map(n=>`<p><span class="muted small">${n.y} ┬╖ R${n.r+1}</span> ${n.k==='ach'?'<span class="tag y">Achievement</span>':n.k==='mkt'?'<span class="tag">Market</span>':n.k==='dev'?'<span class="tag g">Factory</span>':n.k==='bad'?'<span class="tag r">Setback</span>':''}${esc(n.s)}</p>`).join('')}</div>`;}
 function recordsView(){
  const s=G.stats;
  return`<h2>Records</h2><div class="grid" style="margin-bottom:16px">${[['Starts',s.starts],['Wins',s.wins],['Podiums',s.pod],['Poles',s.poles],['One-twos',s.onetwo],['Points',s.pts],["Drivers' titles",G.titles.wdc],["Constructors' titles",G.titles.wcc]].map(([n,v])=>`<div class="card"><div class="muted small">${n}</div><div style="font-size:34px;font-weight:900">${v}</div></div>`).join('')}</div>
@@ -289,9 +405,9 @@ function offView(){
  const S=G.offSum;const seats=seatsNext(G,G.me);
  return`<div class="next"><span class="tag">${esc(YL(G,S.year))} review</span><h2 style="margin-top:10px">${esc(G.teams[G.me].name)} finish P${S.pos}</h2>
  <p>${esc(S.verdict)} Target was P${S.target}. Prize money: <b>${M(S.prize)}</b>.</p>
- <p>Drivers' champion: <b>${S.champ&&G.drivers[S.champ]?DN(S.champ):'—'}</b> · Constructors' champion: <b>${esc(G.teams[S.cchamp].name)}</b></p>
- <p>${S.wins} wins · ${S.pod} podiums · ${S.poles} poles</p>${S.ach.map(a=>`<p><span class="tag y">Achievement</span>${esc(a)}</p>`).join('')}</div>
- <div class="card" style="margin-top:16px"><h3>Off-season</h3><p>Your line-up for ${esc(YL(G,G.year+1))}: ${seats.map(id=>DN(id)).join(' and ')||'empty'}${seats.length<2?` · <b style="color:var(--warn)">sign ${2-seats.length} more in the Drivers tab, or the best free agent will be placed in the car</b>`:''}.</p>
+ <p>Drivers' champion: <b>${S.champ&&G.drivers[S.champ]?DN(S.champ):'ΓÇö'}</b> ┬╖ Constructors' champion: <b>${esc(G.teams[S.cchamp].name)}</b></p>
+ <p>${S.wins} wins ┬╖ ${S.pod} podiums ┬╖ ${S.poles} poles</p>${S.ach.map(a=>`<p><span class="tag y">Achievement</span>${esc(a)}</p>`).join('')}</div>
+ <div class="card" style="margin-top:16px"><h3>Off-season</h3><p>Your line-up for ${esc(YL(G,G.year+1))}: ${seats.map(id=>DN(id)).join(' and ')||'empty'}${seats.length<2?` ┬╖ <b style="color:var(--warn)">sign ${2-seats.length} more in the Drivers tab, or the best free agent will be placed in the car</b>`:''}.</p>
  <div class="opt"><button data-a="tab" data-k="drivers">Driver market</button><button class="go" data-a="newseason">Start ${esc(YL(G,G.year+1))}</button></div></div>`;
 }
 function sackedView(){

@@ -1,4 +1,4 @@
-// Pit Wall 2027 - race weekend simulation, development, market and season flow.
+﻿// Pit Wall 2027 - race weekend simulation, development, market and season flow.
 // No DOM in here, so it also runs under node (see tests/simulate.js).
 
 // ================= helpers =================
@@ -172,6 +172,70 @@ function lapTime(G,R,c,L){
  t+=gauss()*(.12+(100-d.cons)*.006);
  if(c.punct)t+=25;
  return tr.b+t*(tr.b/90);
+}
+function projectStrategy(G, R, c, stints, mode = 'N') {
+  const d = G.drivers[c.id], tr = R.tr, tm = G.teams[c.tm];
+  const mw = { P: 1.4, N: 1, C: 0.7 }[mode];
+  const mOff = { P: -0.28, N: 0, C: 0.35 }[mode];
+  const baseDelta =
+    carDelta(G, c.tm, tr) -
+    ((R.setup[c.tm] || 0.5) - 0.5) * 0.15 +
+    (95 - d.pace) * 0.035 +
+    (65 - d.mor) * 0.002;
+  const pitAvg = tr.pl + 2.4 + (5 - tm.pit) * 0.15;
+
+  let wear = 0, total = 0, sIdx = 0, peakWear = 0;
+  const used = new Set([stints[0].ty]);
+  const laps = [];
+
+  for (let L = 1; L <= R.laps; L++) {
+    const next = stints[sIdx + 1];
+    const pitted = Boolean(next && L === next.pitLap);
+    if (pitted) {
+      sIdx++;
+      wear = 0;
+      used.add(stints[sIdx].ty);
+      total += pitAvg;
+    }
+    const ty = stints[sIdx].ty;
+    const life = tyreLife(G, R, c, ty);
+    wear += mw / life;
+    if (wear > peakWear) peakWear = wear;
+
+    let t = baseDelta + TYRES[ty].off;
+    t += 1.4 * wear * wear + (wear > 1 ? (wear - 1) * 15 : 0);
+    t += mOff + (R.laps - L) * 0.03;
+    const lapSec = tr.b + t * (tr.b / 90);
+
+    total += lapSec;
+    laps.push({ L, ty, lapSec, wear, pitted });
+  }
+
+  const dryCount = [...used].filter((k) => !isWetTy(k)).length;
+  return {
+    label: stints.map((s) => s.ty).join(' -> '),
+    pitLaps: stints.slice(1).map((s) => s.pitLap),
+    total,
+    peakWear,
+    legal: R.kind !== 'R' || dryCount >= 2,
+    laps,
+  };
+}
+
+function strategyTable(G, R, c, mode = 'N') {
+  const p1 = Math.round(R.laps * 0.36);
+  const p1Late = Math.round(R.laps * 0.44);
+  const p2a = Math.round(R.laps * 0.30);
+  const p2b = Math.round(R.laps * 0.65);
+  const plans = [
+    [{ ty: 'S' }, { ty: 'H', pitLap: p1 }],
+    [{ ty: 'M' }, { ty: 'H', pitLap: p1Late }],
+    [{ ty: 'S' }, { ty: 'M', pitLap: p2a }, { ty: 'S', pitLap: p2b }],
+    [{ ty: 'M' }, { ty: 'M', pitLap: Math.round(R.laps * 0.5) }],
+  ];
+  return plans
+    .map((p) => projectStrategy(G, R, c, p, mode))
+    .sort((a, b) => a.total - b.total);
 }
 function stopTime(G,tid){const p=G.teams[tid].pit;let s=2.4+(5-p)*.15+Math.abs(gauss())*.3;let slow=false;if(Math.random()<.085-p*.012){s+=R_(3,9);slow=true;}return{s,slow};}
 function log(R,txt,k,mine){R.log.unshift({l:R.lap,txt,k:k||'',m:!!mine});if(R.log.length>200)R.log.length=200;}
