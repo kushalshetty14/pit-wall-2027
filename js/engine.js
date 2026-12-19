@@ -124,7 +124,7 @@ function newRace(G,W,kind){
  const R={kind,laps,lap:0,tr,ws,wet:wet0,everWet:wet0>.3,sc:0,scT:'',log:[],done:false,me:G.me,rwarn:{},fl:null,setup:W.setupR};
  R.cars=grid.map((id,i)=>{const d=G.drivers[id];const mine=d.team===G.me;
   const ty=mine&&W.start[id]?W.start[id]:aiStartTyre(R,i+1);
-  const c={id,tm:d.team,mine,grid:i+1,pos:i+1,tot:i*.22,ty,age:0,wear:0,used:{[ty]:1},pits:0,mode:'N',dnf:null,pen:0,last:0,best:Infinity,box:null,auto:mine?!!(W.auto&&W.auto[id]):true,thr:R_(.82,1.02),punct:false,gap:0,warned:{}};
+  const c={id,tm:d.team,mine,grid:i+1,pos:i+1,tot:i*.22,ty,age:0,wear:0,used:{[ty]:1},stock:{S:Math.max(0,4-(ty==='S'?1:0)),M:Math.max(0,3-(ty==='M'?1:0)),H:Math.max(0,2-(ty==='H'?1:0)),I:Math.max(0,4-(ty==='I'?1:0)),W:Math.max(0,3-(ty==='W'?1:0))},scrub:false,pits:0,mode:'N',dnf:null,pen:0,last:0,best:Infinity,box:null,auto:mine?!!(W.auto&&W.auto[id]):true,thr:R_(.82,1.02),punct:false,gap:0,warned:{}};
   if(isWetTy(ty))R.everWet=true;return c;});
  G.race=R;return R;
 }
@@ -160,7 +160,7 @@ function lapTime(G,R,c,L){
  const d=G.drivers[c.id],tr=R.tr,w=R.wet;
  const life=tyreLife(G,R,c,c.ty);const mw={P:1.4,N:1,C:.7}[c.mode];
  if(R.sc>0){c.wear+=.3/life;c.age++;return tr.b*(R.scT==='SC'?1.4:1.3)+gauss()*.15;}
- c.wear+=mw/life;c.age++;
+ c.dirty=(c.pos>1&&c.int>0&&c.int<1.5)?0.22*Math.min(1,(1.5-c.int)/0.9):0;c.wear+=(mw*(1+c.dirty))/life;c.age++;
  let t=carDelta(G,c.tm,tr)-((R.setup[c.tm]||.5)-.5)*.15+(95-d.pace)*.035+(65-d.mor)*.002;
  t+=w*9+w*(88-d.wet)*.03;
  if(!isWetTy(c.ty)){t+=TYRES[c.ty].off;if(w>.2)t+=(w-.2)*22;}
@@ -265,10 +265,10 @@ function raceLap(G,R){
   let t=lapTime(G,R,c,L);
   if(c.pitNow){
    const st=stopTime(G,c.tm);const loss=tr.pl*(scOn?(R.scT==='SC'?.5:.65):1);
-   t+=loss+st.s;const was=c.ty;c.ty=c.pitNow;c.age=0;c.wear=0;c.pits++;c.used[c.ty]=1;c.box=null;c.punct=false;c.warned={};
+   t+=loss+st.s;const was=c.ty;c.ty=c.pitNow;c.age=0;c.scrub=!(c.stock&&c.stock[c.ty]>0);if(c.stock&&c.stock[c.ty]>0)c.stock[c.ty]--;c.wear=c.scrub?0.18:0;c.pits++;c.used[c.ty]=1;c.box=null;c.punct=false;c.warned={};
    if(isWetTy(c.ty))R.everWet=true;
    const dn=surname(G.drivers[c.id].n);
-   if(c.mine)log(R,`${dn} pits: ${TYRES[was].n} to ${TYRES[c.ty].n}, ${st.s.toFixed(1)}s${st.slow?' - slow stop!':''}`,'pit',true);
+   if(c.mine)log(R,`${dn} pits: ${TYRES[was].n} to ${TYRES[c.ty].n}${c.scrub?' (scrubbed)':''}, ${st.s.toFixed(1)}s${st.slow?' - slow stop!':''}`,'pit',true);
    else if(st.slow)log(R,`Slow stop for ${dn} (${st.s.toFixed(1)}s)`,'pit');
    c.inPit=true;c.thr=R_(.82,1.02);
   }else c.inPit=false;
