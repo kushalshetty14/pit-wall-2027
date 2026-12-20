@@ -1,0 +1,271 @@
+﻿diff --git a/js/engine.js b/js/engine.js
+index 0700325..3729954 100644
+--- a/js/engine.js
++++ b/js/engine.js
+@@ -88,9 +88,14 @@ function qRun(G,W,id,risk,wet,evo){
+  return{t,note};
+ }
+ // kind 'Q' or 'SQ'. seg 1..3. ids: drivers in segment. returns sorted list
++function wkStock(W,id){
++ W.stock=W.stock||{};
++ if(!W.stock[id])W.stock[id]={S:4,M:3,H:2,I:4,W:3};
++ return W.stock[id];
++}
+ function qualiSeg(G,W,kind,seg,ids){
+  const wet=kind==='Q'?W.wQ:W.wSQ;const evo=(seg-1)*.25;
+- const out=ids.map(id=>{
++ const out=ids.map(id=>{const st=wkStock(W,id);const qTy=(kind==='Q'?W.wQ:W.wSQ)>.25?'I':'S';if(st[qTy]>0)st[qTy]--;
+   const mine=G.drivers[id].team===G.me;const risk=mine?(W.risk[id]||'N'):pick(['S','N','N','N','A']);
+   const r1=qRun(G,W,id,risk,wet,evo);let r2=r1.crash?{t:Infinity,note:''}:qRun(G,W,id,risk,wet,evo+.1);
+   const best=r1.t<=r2.t?r1:r2;
+@@ -124,7 +129,7 @@ function newRace(G,W,kind){
+  const R={kind,laps,lap:0,tr,ws,wet:wet0,everWet:wet0>.3,sc:0,scT:'',log:[],done:false,me:G.me,rwarn:{},fl:null,setup:W.setupR};
+  R.cars=grid.map((id,i)=>{const d=G.drivers[id];const mine=d.team===G.me;
+   const ty=mine&&W.start[id]?W.start[id]:aiStartTyre(R,i+1);
+-  const c={id,tm:d.team,mine,grid:i+1,pos:i+1,tot:i*.22,ty,age:0,wear:0,used:{[ty]:1},pits:0,mode:'N',dnf:null,pen:0,last:0,best:Infinity,box:null,auto:mine?!!(W.auto&&W.auto[id]):true,thr:R_(.82,1.02),punct:false,gap:0,warned:{}};
++  const c={id,tm:d.team,mine,grid:i+1,pos:i+1,tot:i*.22,ty,age:0,wear:0,used:{[ty]:1},stock:(()=>{const s=wkStock(W,id);if(s[ty]>0)s[ty]--;return s;})(),scrub:false,pits:0,mode:'N',dnf:null,pen:0,last:0,best:Infinity,box:null,auto:mine?!!(W.auto&&W.auto[id]):true,thr:R_(.82,1.02),punct:false,gap:0,warned:{}};
+   if(isWetTy(ty))R.everWet=true;return c;});
+  G.race=R;return R;
+ }
+@@ -160,7 +165,7 @@ function lapTime(G,R,c,L){
+  const d=G.drivers[c.id],tr=R.tr,w=R.wet;
+  const life=tyreLife(G,R,c,c.ty);const mw={P:1.4,N:1,C:.7}[c.mode];
+  if(R.sc>0){c.wear+=.3/life;c.age++;return tr.b*(R.scT==='SC'?1.4:1.3)+gauss()*.15;}
+- c.wear+=mw/life;c.age++;
++ c.dirty=(c.pos>1&&c.int>0&&c.int<1.5)?0.22*Math.min(1,(1.5-c.int)/0.9):0;c.wear+=(mw*(1+c.dirty))/life;c.age++;
+  let t=carDelta(G,c.tm,tr)-((R.setup[c.tm]||.5)-.5)*.15+(95-d.pace)*.035+(65-d.mor)*.002;
+  t+=w*9+w*(88-d.wet)*.03;
+  if(!isWetTy(c.ty)){t+=TYRES[c.ty].off;if(w>.2)t+=(w-.2)*22;}
+@@ -173,6 +178,70 @@ function lapTime(G,R,c,L){
+  if(c.punct)t+=25;
+  return tr.b+t*(tr.b/90);
+ }
++function projectStrategy(G, R, c, stints, mode = 'N') {
++  const d = G.drivers[c.id], tr = R.tr, tm = G.teams[c.tm];
++  const mw = { P: 1.4, N: 1, C: 0.7 }[mode];
++  const mOff = { P: -0.28, N: 0, C: 0.35 }[mode];
++  const baseDelta =
++    carDelta(G, c.tm, tr) -
++    ((R.setup[c.tm] || 0.5) - 0.5) * 0.15 +
++    (95 - d.pace) * 0.035 +
++    (65 - d.mor) * 0.002;
++  const pitAvg = tr.pl + 2.4 + (5 - tm.pit) * 0.15;
++
++  let wear = 0, total = 0, sIdx = 0, peakWear = 0;
++  const used = new Set([stints[0].ty]);
++  const laps = [];
++
++  for (let L = 1; L <= R.laps; L++) {
++    const next = stints[sIdx + 1];
++    const pitted = Boolean(next && L === next.pitLap);
++    if (pitted) {
++      sIdx++;
++      wear = 0;
++      used.add(stints[sIdx].ty);
++      total += pitAvg;
++    }
++    const ty = stints[sIdx].ty;
++    const life = tyreLife(G, R, c, ty);
++    wear += mw / life;
++    if (wear > peakWear) peakWear = wear;
++
++    let t = baseDelta + TYRES[ty].off;
++    t += 1.4 * wear * wear + (wear > 1 ? (wear - 1) * 15 : 0);
++    t += mOff + (R.laps - L) * 0.03;
++    const lapSec = tr.b + t * (tr.b / 90);
++
++    total += lapSec;
++    laps.push({ L, ty, lapSec, wear, pitted });
++  }
++
++  const dryCount = [...used].filter((k) => !isWetTy(k)).length;
++  return {
++    label: stints.map((s) => s.ty).join(' -> '),
++    pitLaps: stints.slice(1).map((s) => s.pitLap),
++    total,
++    peakWear,
++    legal: R.kind !== 'R' || dryCount >= 2,
++    laps,
++  };
++}
++
++function strategyTable(G, R, c, mode = 'N') {
++  const p1 = Math.round(R.laps * 0.36);
++  const p1Late = Math.round(R.laps * 0.44);
++  const p2a = Math.round(R.laps * 0.30);
++  const p2b = Math.round(R.laps * 0.65);
++  const plans = [
++    [{ ty: 'S' }, { ty: 'H', pitLap: p1 }],
++    [{ ty: 'M' }, { ty: 'H', pitLap: p1Late }],
++    [{ ty: 'S' }, { ty: 'M', pitLap: p2a }, { ty: 'S', pitLap: p2b }],
++    [{ ty: 'M' }, { ty: 'M', pitLap: Math.round(R.laps * 0.5) }],
++  ];
++  return plans
++    .map((p) => projectStrategy(G, R, c, p, mode))
++    .sort((a, b) => a.total - b.total);
++}
+ function stopTime(G,tid){const p=G.teams[tid].pit;let s=2.4+(5-p)*.15+Math.abs(gauss())*.3;let slow=false;if(Math.random()<.085-p*.012){s+=R_(3,9);slow=true;}return{s,slow};}
+ function log(R,txt,k,mine){R.log.unshift({l:R.lap,txt,k:k||'',m:!!mine});if(R.log.length>200)R.log.length=200;}
+ function raceLap(G,R){
+@@ -201,10 +270,10 @@ function raceLap(G,R){
+   let t=lapTime(G,R,c,L);
+   if(c.pitNow){
+    const st=stopTime(G,c.tm);const loss=tr.pl*(scOn?(R.scT==='SC'?.5:.65):1);
+-   t+=loss+st.s;const was=c.ty;c.ty=c.pitNow;c.age=0;c.wear=0;c.pits++;c.used[c.ty]=1;c.box=null;c.punct=false;c.warned={};
++   t+=loss+st.s;const was=c.ty;c.ty=c.pitNow;c.age=0;c.scrub=!(c.stock&&c.stock[c.ty]>0);if(c.stock&&c.stock[c.ty]>0)c.stock[c.ty]--;c.wear=c.scrub?0.18:0;c.pits++;c.used[c.ty]=1;c.box=null;c.punct=false;c.warned={};
+    if(isWetTy(c.ty))R.everWet=true;
+    const dn=surname(G.drivers[c.id].n);
+-   if(c.mine)log(R,`${dn} pits: ${TYRES[was].n} to ${TYRES[c.ty].n}, ${st.s.toFixed(1)}s${st.slow?' - slow stop!':''}`,'pit',true);
++   if(c.mine)log(R,`${dn} pits: ${TYRES[was].n} to ${TYRES[c.ty].n}${c.scrub?' (scrubbed)':''}, ${st.s.toFixed(1)}s${st.slow?' - slow stop!':''}`,'pit',true);
+    else if(st.slow)log(R,`Slow stop for ${dn} (${st.s.toFixed(1)}s)`,'pit');
+    c.inPit=true;c.thr=R_(.82,1.02);
+   }else c.inPit=false;
+diff --git a/js/ui.js b/js/ui.js
+index 087618b..9944176 100644
+--- a/js/ui.js
++++ b/js/ui.js
+@@ -135,6 +135,121 @@ function qualiV(kind){
+ }
+ const fmtLap=t=>{const m=Math.floor(t/60);return m+':'+(t-m*60).toFixed(3).padStart(6,'0');};
+ function lifeEst(tr,c){const T=G.teams[G.me];return Math.round(TYRES[c].life/tr.wr*(.85+(T.ch-70)/100)*(.92+.16*(G.wk.setupR[G.me]||.5)));}
++function pwFmtTot(s){
++ var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=(s%60).toFixed(1).padStart(4,'0');
++ return h?(h+':'+String(m).padStart(2,'0')+':'+sec):(m+':'+sec);
++}
++function pwEvalStrat(tr,laps,id,stints){
++ var d=G.drivers[id],tm=G.teams[G.me];
++ var base=carDelta(G,G.me,tr)-((G.wk.setupR[G.me]||.5)-.5)*.15+(95-d.pace)*.035+(65-d.mor)*.002;
++ var pitAvg=tr.pl+2.4+(5-tm.pit)*.15;
++ var segs=[],cur=[],sIdx=0,wear=0,total=0,maxWear=0;
++ for(var L=1;L<=laps;L++){
++  var nxt=stints[sIdx+1];
++  if(nxt&&L===nxt.pit){
++   cur.push({L:L,v:Math.max(0,(1-wear)*100)});
++   segs.push({ty:stints[sIdx].ty,pts:cur});
++   cur=[];sIdx++;wear=0;total+=pitAvg;
++  }
++  var ty=stints[sIdx].ty;
++  var life=TYRES[ty].life/tr.wr*(.85+(tm.ch-70)/100)*(.85+(d.tyre-70)/100)*(.92+.16*(G.wk.setupR[G.me]||.5));
++  cur.push({L:L,v:Math.max(0,(1-wear)*100)});
++  wear+=1/life;
++  if(wear>maxWear)maxWear=wear;
++  var deg=1.4*wear*wear+(wear>1?(wear-1)*15:0);
++  total+=tr.b+(base+TYRES[ty].off+deg+(laps-L)*.03)*(tr.b/90);
++ }
++ if(cur.length)segs.push({ty:stints[sIdx].ty,pts:cur});
++ return{stints:stints,segs:segs,total:total,maxWear:maxWear,stops:stints.length-1};
++}
++function pwRenderStrat(label,tr,laps,id,ev){
++ var cols={S:'#ff3b30',M:'#f5c518',H:'#d0d4dc'};
++ var pLaps=ev.stints.slice(1).map(function(s){return s.pit;});
++ var W=600,H=152,pL=58,pR=14,pT=20,pB=34;
++ function x(L){return pL+((L-1)/Math.max(1,laps-1))*(W-pL-pR);}
++ function y(v){return pT+(1-v/100)*(H-pT-pB);}
++ var midY=(pT+(H-pB))/2;
++ var midX=(pL+(W-pR))/2;
++ var axes='<line x1="'+pL+'" y1="'+pT+'" x2="'+pL+'" y2="'+y(0)+'" stroke="currentColor" stroke-opacity=".2"/>';
++ axes+='<line x1="'+pL+'" y1="'+y(0)+'" x2="'+(W-pR)+'" y2="'+y(0)+'" stroke="currentColor" stroke-opacity=".2"/>';
++ axes+='<text x="'+(pL-6)+'" y="'+(pT+4)+'" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">100%</text>';
++ axes+='<text x="'+(pL-6)+'" y="'+(H-pB+3)+'" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">0%</text>';
++ axes+='<line x1="'+pL+'" y1="'+y(30).toFixed(1)+'" x2="'+(W-pR)+'" y2="'+y(30).toFixed(1)+'" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="2,3"/>';
++ axes+='<text x="'+(pL-6)+'" y="'+(y(30)+3).toFixed(1)+'" text-anchor="end" font-size="8.5" fill="currentColor" opacity=".55">30%</text>';
++ axes+='<text x="14" y="'+midY.toFixed(1)+'" text-anchor="middle" font-size="9.5" fill="currentColor" opacity=".7" transform="rotate(-90 14 '+midY.toFixed(1)+')">Tyre life (%)</text>';
++ axes+='<text x="'+pL+'" y="'+(H-18)+'" font-size="9" fill="currentColor" opacity=".6">L1</text>';
++ pLaps.forEach(function(pl){axes+='<text x="'+x(pl).toFixed(1)+'" y="'+(H-18)+'" text-anchor="middle" font-size="9" fill="currentColor" opacity=".7">L'+pl+'</text>';});
++ axes+='<text x="'+(W-pR)+'" y="'+(H-18)+'" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">L'+laps+'</text>';
++ axes+='<text x="'+midX.toFixed(1)+'" y="'+(H-4)+'" text-anchor="middle" font-size="9.5" fill="currentColor" opacity=".7">Lap</text>';
++ var lines=ev.segs.map(function(seg,idx){
++  var col=cols[seg.ty]||'#d0d4dc';
++  var dStr=seg.pts.map(function(p,i){return (i?'L':'M')+x(p.L).toFixed(1)+','+y(p.v).toFixed(1);}).join(' ');
++  var jump='';
++  if(idx>0){
++   var prev=ev.segs[idx-1].pts[ev.segs[idx-1].pts.length-1];
++   var px=x(prev.L).toFixed(1);
++   jump='<line x1="'+px+'" y1="'+y(prev.v).toFixed(1)+'" x2="'+x(seg.pts[0].L).toFixed(1)+'" y2="'+y(seg.pts[0].v).toFixed(1)+'" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3,3"/>';
++   jump+='<text x="'+px+'" y="'+(pT-6)+'" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">Pit window</text>';
++  }
++  return jump+'<path d="'+dStr+'" fill="none" stroke="'+col+'" stroke-width="2.2"/>';
++ }).join('');
++ var pitTxt=pLaps.length?' (pit '+pLaps.map(function(l){return 'L'+l;}).join(', ')+')':' (no stop)';
++ var title=ev.stints.map(function(s){return TYRES[s.ty].n;}).join(' -> ')+pitTxt;
++ return '<div style="margin:12px 0"><div style="margin-bottom:4px"><b>'+label+' \u00b7 Est. '+pwFmtTot(ev.total)+' \u00b7 '+title+' ('+DN(id)+')</b></div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block">'+axes+lines+'</svg></div>';
++}
++function stratBox(kind,tr,laps){
++ var id=myDrivers(G)[0];if(!id)return'';
++ var cands=[];
++ var dry=['S','M','H'];
++ if(kind==='S'){
++  dry.forEach(function(ty){cands.push([{ty:ty}]);});
++ }
++ var pairs=[['S','M'],['M','S'],['S','H'],['H','S'],['M','H'],['H','M']];
++ var minP=Math.max(2,Math.floor(laps*.22)),maxP=Math.min(laps-1,Math.ceil(laps*.78));
++ for(var p=minP;p<=maxP;p++){
++  pairs.forEach(function(pr){cands.push([{ty:pr[0]},{ty:pr[1],pit:p}]);});
++ }
++ if(kind==='R'&&laps>=24){
++  var triples=[];
++  dry.forEach(function(a){dry.forEach(function(b){dry.forEach(function(c){
++   if(a!==b||b!==c)triples.push([a,b,c]);
++  });});});
++  var step=laps>45?2:1;
++  var p1Min=Math.max(4,Math.floor(laps*.20)),p1Max=Math.floor(laps*.45);
++  var p2Max=Math.min(laps-3,Math.ceil(laps*.82));
++  for(var p1=p1Min;p1<=p1Max;p1+=step){
++   for(var p2=p1+Math.max(5,Math.floor(laps*.20));p2<=p2Max;p2+=step){
++    triples.forEach(function(t){cands.push([{ty:t[0]},{ty:t[1],pit:p1},{ty:t[2],pit:p2}]);});
++   }
++  }
++ }
++ var all=cands.map(function(st){return pwEvalStrat(tr,laps,id,st);}).sort(function(a,b){return a.total-b.total;});
++ var clean=all.filter(function(e){return e.maxWear<=0.7;});
++ if(!clean.length&&kind==='R'&&laps>=32){
++  var threeCands=[];
++  var quads=[['S','M','M','S'],['S','M','H','S'],['M','M','M','S'],['M','H','M','S'],['S','H','H','M'],['M','H','H','S']];
++  var q1=Math.round(laps*.25),q2=Math.round(laps*.50),q3=Math.round(laps*.75);
++  [-2,0,2].forEach(function(d1){
++   [-2,0,2].forEach(function(d2){
++    [-2,0,2].forEach(function(d3){
++     var a=q1+d1,b=q2+d2,c=q3+d3;
++     if(a>=4&&b-a>=6&&c-b>=6&&c<=laps-3){
++      quads.forEach(function(q){threeCands.push([{ty:q[0]},{ty:q[1],pit:a},{ty:q[2],pit:b},{ty:q[3],pit:c}]);});
++     }
++    });
++   });
++  });
++  var threeEval=threeCands.map(function(st){return pwEvalStrat(tr,laps,id,st);}).sort(function(x,y){return x.total-y.total;});
++  clean=threeEval.filter(function(e){return e.maxWear<=0.7;});
++  if(!clean.length)all=all.concat(threeEval).sort(function(x,y){return x.total-y.total;});
++ }
++ var pool=clean.length?clean:all;
++ var rec=pool[0];
++ var alt=pool.find(function(e){
++  return e!==rec&&(e.stops!==rec.stops||e.stints.map(function(s){return s.ty;}).join('')!==rec.stints.map(function(s){return s.ty;}).join(''));
++ })||pool[1]||rec;
++ return pwRenderStrat('Recommended strategy',tr,laps,id,rec)+pwRenderStrat('Alternate strategy',tr,laps,id,alt);
++}
+ function prepV(kind){
+  const W=G.wk;const tr=W.tr;const grid=kind==='S'?W.sgrid:W.grid;const laps=kind==='S'?Math.max(15,Math.round(tr.laps/3)):tr.laps;
+  const ws=kind==='S'?W.wxS:W.wxR;const wet0=ws.some(w=>w.s===0);const fc=kind==='S'?W.fcS:W.fc;
+@@ -144,8 +259,9 @@ function prepV(kind){
+  <p>Forecast: ${fc.ch}% rain ┬╖ ${esc(fc.txt)}. ${wet0?'<b>The track is wet at the start.</b>':''}</p>
+  <p class="muted small">Engineer's tyre estimate here: Soft about ${lifeEst(tr,'S')} laps, Medium about ${lifeEst(tr,'M')}, Hard about ${lifeEst(tr,'H')}. Pit lane costs about ${tr.pl}s. ${kind==='R'?'In a dry race you must use two different dry compounds.':'No pit stop is required in the sprint.'}</p>
+  ${myDrivers(G).map(id=>`<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;padding-top:10px;border-top:1px solid var(--line)"><b style="width:10em">P${grid.indexOf(id)+1} ${DN(id)}</b>
+-  <div class="opt">${['S','M','H','I','W'].map(t=>`<button class="${W.start[id]===t?'on':''}" data-a="stty" data-id="${id}" data-k="${t}">${ty(t)} ${TYRES[t].n}</button>`).join('')}</div>
++  <div class="opt">${['S','M','H','I','W'].map(t=>`<button class="${W.start[id]===t?'on':''}" data-a="stty" data-id="${id}" data-k="${t}">${ty(t)} ${TYRES[t].n} <span class="small muted">${Math.max(0,wkStock(W,id)[t]-(W.start[id]===t?1:0))}</span></button>`).join('')}</div>
+   <label class="small"><input type="checkbox" data-a="autoset" data-id="${id}" ${W.auto[id]?'checked':''}> Let the engineer run his strategy</label></div>`).join('')}
++ ${stratBox(kind,tr,laps)}
+  <button class="go" data-a="lights" data-k="${kind}" style="min-width:200px">Lights out</button></div>`;
+ }
+ 
+@@ -209,9 +325,9 @@ function drawLive(){
+  $('ctl').innerHTML=R.done?`<div class="card"><h3>${DN(R.cars[0].id)} wins</h3><button class="go" data-a="raceres">Results</button></div>`:mine.map(c=>{
+   const ahead=R.cars[c.pos-2],behind=R.cars[c.pos];
+   return`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><h3 style="margin:0">P${c.dnf?'ΓÇö':c.pos} ${SN(c.id)}</h3><span class="small muted">${c.dnf?esc(c.dnf):(ahead&&!ahead.dnf?`${code(ahead.id)} +${(c.tot-ahead.tot).toFixed(1)}`:'')+(behind&&!behind.dnf?` ┬╖ ${code(behind.id)} -${(behind.tot-c.tot).toFixed(1)}`:'')}</span></div>
+-  ${c.dnf?'':`<div style="display:flex;gap:8px;align-items:center;margin:8px 0">${ty(c.ty)}<div style="flex:1">${bar(100-Math.min(100,c.wear*100),c.wear>1?'#ff4d4d':c.wear>.75?'#ffcc00':'#3ddc84')}</div><span class="small">${Math.max(0,Math.round(100-c.wear*100))}% ┬╖ ${c.age} laps</span></div>
++  ${c.dnf?'':`<div style="display:flex;gap:8px;align-items:center;margin:8px 0">${ty(c.ty)}<div style="flex:1">${bar(100-Math.min(100,c.wear*100),c.wear>1?'#ff4d4d':c.wear>.75?'#ffcc00':'#3ddc84')}</div><span class="small">${Math.max(0,Math.round(100-c.wear*100))}% ┬╖ ${c.age} laps${c.scrub?' (scrubbed)':''}</span></div>
+   <div class="small muted">Driving mode</div><div class="opt">${[['C','Save'],['N','Normal'],['P','Push']].map(([k,n])=>`<button class="${c.mode===k?'on':''}" data-a="mode" data-id="${c.id}" data-k="${k}" ${c.auto?'disabled':''}>${n}</button>`).join('')}</div>
+-  <div class="small muted" style="margin-top:6px">${c.box?`Boxing this lap for ${TYRES[c.box].n} ┬╖ tap again to cancel`:'Box for'}</div><div class="opt">${['S','M','H','I','W'].map(t=>`<button class="${c.box===t?'on':''}" data-a="box" data-id="${c.id}" data-k="${t}" ${c.auto?'disabled':''}>${ty(t)}</button>`).join('')}</div>
++  <div class="small muted" style="margin-top:6px">${c.box?`Boxing this lap for ${TYRES[c.box].n} ┬╖ tap again to cancel`:'Box for'}</div><div class="opt">${['S','M','H','I','W'].map(t=>`<button class="${c.box===t?'on':''}" data-a="box" data-id="${c.id}" data-k="${t}" ${c.auto?'disabled':''}>${ty(t)} <span class="small muted">${c.stock?c.stock[t]:({S:4,M:3,H:2,I:4,W:3}[t]-(c.ty===t?1:0))}</span></button>`).join('')}</div>
+   <label class="small" style="display:block;margin-top:8px"><input type="checkbox" data-a="auto" data-id="${c.id}" ${c.auto?'checked':''}> Engineer runs strategy</label>`}</div>`;}).join('')+(canSwap?`<div class="card"><h3>Team orders</h3><p class="small muted">Tell the lead car to let the other one through. It will hurt his morale.</p><button data-a="swap">Swap my drivers</button></div>`:'');
+  $('radio').innerHTML=R.log.slice(0,60).map(l=>`<p class="${l.m?'m':''} k-${l.k}"><span class="muted">L${l.l}</span> ${esc(l.txt)}</p>`).join('');
+ }
